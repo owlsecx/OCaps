@@ -25,6 +25,9 @@ func scanRoots(ctx context.Context, roots []string, show bool) ([]scanHit, int, 
 	prog := startProgress("files", 0, 0, show)
 	defer prog.Stop()
 	for _, root := range roots {
+		if _, err := os.Stat(root); err != nil && len(roots) == 1 {
+			return nil, 0, err
+		}
 		filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
 			if ctx.Err() != nil {
 				return ctx.Err()

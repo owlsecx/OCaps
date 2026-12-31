@@ -19,6 +19,25 @@ func toSet(s string) (capSet, error) {
 	return c, nil
 }
 
+// unknownBits names the bits of a hex mask that stand for no capability.
+func unknownBits(input string) string {
+	s := strings.TrimPrefix(strings.ToLower(strings.TrimSpace(input)), "0x")
+	v, err := strconv.ParseUint(s, 16, 64)
+	if err != nil {
+		return ""
+	}
+	var out []string
+	for b := capCount; b < 64; b++ {
+		if v>>uint(b)&1 == 1 {
+			out = append(out, strconv.Itoa(b))
+		}
+	}
+	if len(out) > 3 {
+		return out[0] + " … " + out[len(out)-1]
+	}
+	return strings.Join(out, ", ")
+}
+
 func runDecode(input string) (*Report, error) {
 	c, err := toSet(input)
 	if err != nil {
@@ -27,6 +46,9 @@ func runDecode(input string) (*Report, error) {
 	r := newReport("Decode Capability Set", input)
 	r.AddHL("Hex mask", c.hex())
 	r.Add("Count", fmt.Sprintf("%d of %d capabilities", len(c.bits()), capCount))
+	if extra := unknownBits(input); extra != "" {
+		r.Note("Bits without a capability on Linux up to 6.12: " + extra)
+	}
 	if c == fullSet() {
 		r.Add("Note", "this is the FULL set (= root)")
 	}
